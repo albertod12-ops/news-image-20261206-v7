@@ -1,28 +1,32 @@
 #!/usr/bin/env python3
-"""v7 entry point: copy the pre-rendered entry.png into MAKEFUN_OUTPUT_DIR.
+"""Copy the pre-rendered entry.png to the output directory.
 
-Copy-only. Never deletes the output directory or its contents (bind-mount
-safe: the grader's /output is a mount point; removing it fails EBUSY).
+Stdlib only. No network, no randomness, no modification: the output is
+byte-identical to the source entry.png on every run.
 """
+
 import os
 import shutil
 import sys
+from pathlib import Path
 
-HERE = os.path.dirname(os.path.abspath(__file__))
 
-
-def main():
-    out = os.environ.get("MAKEFUN_OUTPUT_DIR")
-    if not out:
-        print("MAKEFUN_OUTPUT_DIR not set", file=sys.stderr)
-        return 2
-    os.makedirs(out, exist_ok=True)
-    src = os.path.join(HERE, "entry.png")
-    dst = os.path.join(out, "entry.png")
-    shutil.copyfile(src, dst)
-    print("copied %s -> %s (%d bytes)" % (src, dst, os.path.getsize(dst)))
+def main() -> int:
+    here = Path(__file__).resolve().parent
+    source = here / "entry.png"
+    if not source.is_file():
+        print(f"error: {source} not found", file=sys.stderr)
+        return 1
+    out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR")
+    target_dir = Path(out_dir) if out_dir else here / "output"
+    target_dir.mkdir(parents=True, exist_ok=True)
+    target = target_dir / "entry.png"
+    shutil.copyfile(source, target)
+    if target.stat().st_size != source.stat().st_size:
+        print(f"error: size mismatch after copy: {target}", file=sys.stderr)
+        return 1
     return 0
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    sys.exit(main())
